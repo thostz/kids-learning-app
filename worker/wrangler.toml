@@ -1,0 +1,10 @@
+name = "kids-learning-ai"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# หน้าเว็บที่อนุญาตให้เรียกครู AI (คั่นด้วยจุลภาค)
+ALLOWED_ORIGINS = "https://thostz.github.io"
+
+# คีย์ AI ห้ามใส่ในไฟล์นี้ ให้ตั้งด้วยคำสั่ง: npx wrangler secret put ANTHROPIC_API_KEY
