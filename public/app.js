@@ -1,4 +1,5 @@
 import { SUBJECTS, GRADES, CARDS } from "./data/cards.js";
+import { AI_URL } from "./config.js";
 
 const QUIZ_LENGTH = 5;
 const app = document.getElementById("app");
@@ -143,18 +144,19 @@ function localCheck(card, answer) {
   });
 }
 
-// ---------- เรียก AI ผ่านเซิร์ฟเวอร์ ----------
+// ---------- เรียกครู AI (Cloudflare Worker) ----------
 async function askAI(payload) {
+  if (!AI_URL) return { ai: false, reason: "ยังไม่ได้ตั้งค่าครู AI" };
   try {
-    const res = await fetch("/api/check", {
+    const res = await fetch(AI_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) return { ai: false, reason: "เซิร์ฟเวอร์ขัดข้อง" };
+    if (!res.ok) return { ai: false, reason: "ครู AI ขัดข้อง" };
     return await res.json();
   } catch {
-    return { ai: false, reason: "ติดต่อเซิร์ฟเวอร์ไม่ได้" };
+    return { ai: false, reason: "ติดต่อครู AI ไม่ได้" };
   }
 }
 
