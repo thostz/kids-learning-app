@@ -8,4 +8,4 @@
 - สร้างไฟล์: node tools/lang/gen.mjs  แล้วตรวจ: node tools/lang/check.mjs (ต้อง "ผ่านทั้งหมด")
 - หน้าเลือกชุด (setScreen) ใน public/app.js ทำแล้ว
 - ทดสอบเบราว์เซอร์: scratchpad e2e-lang.cjs (ต้องแก้ให้กดเข้าชุด)
-- หมวดที่เสร็จแล้ว: greet num family animal color fruit veg food body clothes
+- หมวดที่เสร็จแล้ว: greet num family animal color fruit veg food body clothes home school vehicle place job
