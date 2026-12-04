@@ -254,21 +254,45 @@ function languageScreen(language) {
           {
             class: "mode-tile",
             type: "button",
-            onclick: () =>
-              subjectScreen({
-                ...language,
-                name: `${language.name}: ${cat.name}`,
-                cards: LANG_CARDS[language.id][i],
-                ordered: true,
-                noAI: true,
-              }),
+            onclick: () => setScreen(language, cat, LANG_CARDS[language.id][i]),
           },
           h("div", { class: "icon" }, cat.icon),
           h("strong", {}, cat.name),
-          h("span", {}, `${LANG_CARDS[language.id][i].length} คำ`),
+          h("span", {}, setInfo(LANG_CARDS[language.id][i].length)),
         ),
       ),
     ),
+  );
+}
+
+// ---------- ภาษาต่างประเทศ: หมวดที่มีหลายคำ แบ่งเป็นชุดละ SET_SIZE คำ ----------
+const SET_SIZE = 20;
+const setInfo = (n) => (n > SET_SIZE ? `${n} คำ · ${Math.ceil(n / SET_SIZE)} ชุด` : `${n} คำ`);
+
+function setScreen(language, cat, cards) {
+  const open = (setCards, label) =>
+    subjectScreen({ ...language, name: `${language.name}: ${cat.name}${label}`, cards: setCards, ordered: true, noAI: true });
+  if (cards.length <= SET_SIZE) return open(cards, "");
+  const sets = [];
+  for (let start = 0; start < cards.length; start += SET_SIZE) sets.push(start);
+  render(
+    h("h1", {}, `${language.icon} ${cat.icon} ${cat.name}`),
+    h("p", { class: "lead" }, `แบ่งเป็นชุดละ ${SET_SIZE} คำ เริ่มจากชุดที่ 1 แล้วค่อยขยับไปนะ`),
+    h(
+      "div",
+      { class: "mode-grid" },
+      sets.map((start, k) => {
+        const end = Math.min(start + SET_SIZE, cards.length);
+        return h(
+          "button",
+          { class: "mode-tile", type: "button", onclick: () => open(cards.slice(start, end), ` ชุดที่ ${k + 1}`) },
+          h("div", { class: "icon" }, cat.icon),
+          h("strong", {}, `ชุดที่ ${k + 1}`),
+          h("span", {}, `คำที่ ${start + 1}–${end}`),
+        );
+      }),
+    ),
+    h("div", { class: "row center" }, h("button", { class: "btn secondary", type: "button", onclick: () => languageScreen(language) }, "กลับ")),
   );
 }
 
