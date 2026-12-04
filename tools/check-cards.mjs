@@ -32,7 +32,7 @@ for (const g of GRADES) {
       const m = c.q.match(/^([\d,.\s+\-×÷()]+?)\s*(?:=\s*\?|เท่ากับเท่าไร|มีค่าเท่าไร)\s*$/);
       if (m && /[+\-×÷]/.test(m[1])) {
         const v = Function(`return (${m[1].replace(/,/g, "").replace(/×/g, "*").replace(/÷/g, "/")})`)();
-        if (Number(c.accept[0]) !== v) err(`${where}: "${c.q}" คิดได้ ${v} แต่เฉลย ${c.accept[0]}`);
+        if (Math.abs(Number(c.accept[0]) - v) > 1e-9) err(`${where}: "${c.q}" คิดได้ ${v} แต่เฉลย ${c.accept[0]}`);
       }
     }
     row.push(`${s.id}:${CARDS.length}/${LESSON.length}`);

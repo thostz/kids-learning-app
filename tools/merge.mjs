@@ -12,6 +12,7 @@ const card = (c) => (Array.isArray(c) ? { q: c[0], a: c[1], accept: String(c[2] 
 const topic = (t) => (Array.isArray(t) ? { title: t[0], points: t.slice(1) } : t);
 if (n.MORE && !fs.readFileSync(target, "utf8").includes("TODO_MORE")) throw new Error("รวมไปแล้ว ห้ามรวมซ้ำ");
 const cards = (n.CARDS ?? [...old.CARDS, ...n.MORE]).map(card);
+if (cards.length !== 100) throw new Error(`ได้ ${cards.length} การ์ด ต้องเป็น 100`);
 n.LESSON.splice(0, n.LESSON.length, ...n.LESSON.map(topic));
 const e = (x) => JSON.stringify(x);
 const lesson = n.LESSON.map((t) => `  {\n    title: ${e(t.title)},\n    points: [\n${t.points.map((p) => `      ${e(p)},`).join("\n")}\n    ],\n  },`).join("\n");
