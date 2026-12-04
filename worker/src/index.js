@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 
-const DEFAULT_MODEL = "claude-opus-5-5";
+const DEFAULT_MODEL = "claude-haiku-5-5";
 const MAX_BODY = 16 * 1024;
 
 const Result = z.object({
@@ -62,8 +62,6 @@ async function checkAnswer(input, env) {
     const response = await client.beta.messages.parse({
       model: env.CLAUDE_MODEL || DEFAULT_MODEL,
       max_tokens: 2000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(Result) },
       system: SYSTEM,
       messages: [{ role: "user", content: buildPrompt(input) }],

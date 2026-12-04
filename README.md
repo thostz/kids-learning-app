@@ -68,7 +68,7 @@ export const AI_URL = "https://kids-learning-ai.ชื่อบัญชี.work
 | ตัวแปร | ค่าเริ่มต้น | ความหมาย |
 |---|---|---|
 | `ALLOWED_ORIGINS` | `https://thostz.github.io` | หน้าเว็บที่อนุญาตให้เรียกครู AI (คั่นด้วยจุลภาค) |
-| `CLAUDE_MODEL` | `claude-opus-5-5` | รุ่นโมเดลที่ใช้ตรวจคำตอบ (ไม่ตั้งก็ได้) |
+| `CLAUDE_MODEL` | `claude-haiku-5-5` | รุ่นโมเดลที่ใช้ตรวจคำตอบ (ไม่ตั้งก็ได้) |
 
 ### เรื่องไมโครโฟนและเสียง
 
