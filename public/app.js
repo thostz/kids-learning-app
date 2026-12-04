@@ -1,5 +1,5 @@
-import { SUBJECTS, GRADES, CARDS } from "./data/cards.js";
-import { LEVELS, LANGUAGES, LANG_CARDS } from "./data/languages.js";
+import { SUBJECTS, GRADES } from "./data/cards.js";
+import { CATEGORIES, LANGUAGES, LANG_CARDS } from "./data/languages.js";
 import { AI_URL } from "./config.js";
 
 const QUIZ_LENGTH = 5;
@@ -240,48 +240,99 @@ function homeScreen() {
   );
 }
 
-// ---------- ภาษาต่างประเทศ: เลือกระดับ (ง่ายไปยาก) ----------
+// ---------- ภาษาต่างประเทศ: เลือกหมวด (เรียงจากง่ายไปยาก) ----------
 function languageScreen(language) {
   render(
     h("h1", {}, `${language.icon} ${language.name}`),
-    h("p", { class: "lead" }, "เริ่มจากระดับ 1 แล้วค่อยขยับไปทีละระดับนะ"),
+    h("p", { class: "lead" }, "เลือกหมวดที่อยากฝึก หมวดเรียงจากง่ายไปยาก"),
     h(
       "div",
       { class: "mode-grid" },
-      LEVELS.map((level, i) =>
+      CATEGORIES.map((cat, i) =>
         h(
           "button",
           {
             class: "mode-tile",
             type: "button",
-            onclick: () =>
-              subjectScreen({
-                ...language,
-                name: `${language.name} ${level.name}`,
-                cards: LANG_CARDS[language.id][i],
-                ordered: true,
-                noAI: true,
-              }),
+            onclick: () => setScreen(language, cat, LANG_CARDS[language.id][i]),
           },
-          h("div", { class: "icon" }, "⭐".repeat(i + 1)),
-          h("strong", {}, level.name),
-          h("span", {}, level.desc),
+          h("div", { class: "icon" }, cat.icon),
+          h("strong", {}, cat.name),
+          h("span", {}, setInfo(LANG_CARDS[language.id][i].length)),
         ),
       ),
     ),
   );
 }
 
+// ---------- ภาษาต่างประเทศ: หมวดที่มีหลายคำ แบ่งเป็นชุดละ SET_SIZE คำ ----------
+const SET_SIZE = 20;
+const setInfo = (n) => (n > SET_SIZE ? `${n} คำ · ${Math.ceil(n / SET_SIZE)} ชุด` : `${n} คำ`);
+
+function setScreen(language, cat, cards) {
+  const open = (setCards, label) =>
+    subjectScreen({ ...language, name: `${language.name}: ${cat.name}${label}`, cards: setCards, ordered: true, noAI: true });
+  if (cards.length <= SET_SIZE) return open(cards, "");
+  const sets = [];
+  for (let start = 0; start < cards.length; start += SET_SIZE) sets.push(start);
+  render(
+    h("h1", {}, `${language.icon} ${cat.icon} ${cat.name}`),
+    h("p", { class: "lead" }, `แบ่งเป็นชุดละ ${SET_SIZE} คำ เริ่มจากชุดที่ 1 แล้วค่อยขยับไปนะ`),
+    h(
+      "div",
+      { class: "mode-grid" },
+      sets.map((start, k) => {
+        const end = Math.min(start + SET_SIZE, cards.length);
+        return h(
+          "button",
+          { class: "mode-tile", type: "button", onclick: () => open(cards.slice(start, end), ` ชุดที่ ${k + 1}`) },
+          h("div", { class: "icon" }, cat.icon),
+          h("strong", {}, `ชุดที่ ${k + 1}`),
+          h("span", {}, `คำที่ ${start + 1}–${end}`),
+        );
+      }),
+    ),
+    h("div", { class: "row center" }, h("button", { class: "btn secondary", type: "button", onclick: () => languageScreen(language) }, "กลับ")),
+  );
+}
+
+// ---------- โหลดเนื้อหาวิชา (data/<ชั้น>/<วิชา>.js) เฉพาะตอนเปิดวิชานั้น ----------
+function loadSubject(gradeId, subjectId) {
+  return import(`./data/${gradeId}/${subjectId}.js`);
+}
+
 // ---------- เลือกโหมด ----------
-// วิชาภาษาต่างประเทศมี cards ในตัว เรียงจากง่ายไปยาก (ordered) และตรวจแบบเทียบเฉลย (noAI)
-function subjectScreen(subject) {
-  const cards = subject.cards ?? CARDS[state.grade]?.[subject.id] ?? [];
+// subject.cards มีแล้ว = โหลดเนื้อหาแล้ว หรือเป็นภาษาต่างประเทศ (เรียงง่ายไปยาก ordered, ตรวจแบบเทียบเฉลย noAI)
+async function subjectScreen(subject) {
+  if (!subject.cards) {
+    render(h("p", { class: "thinking" }, "กำลังเปิดบทเรียน..."));
+    try {
+      const data = await loadSubject(state.grade, subject.id);
+      subject = { ...subject, cards: data.CARDS, lesson: data.LESSON };
+    } catch {
+      render(
+        h("h1", {}, `${subject.icon} ${subject.name}`),
+        h("p", { class: "note" }, "เปิดบทเรียนนี้ไม่ได้ ลองต่ออินเทอร์เน็ตแล้วเปิดใหม่อีกครั้งนะ"),
+      );
+      return;
+    }
+  }
+  const cards = subject.cards;
   render(
     h("h1", {}, `${subject.icon} ${subject.name}`),
     h("p", { class: "lead" }, `มีการ์ด ${cards.length} ใบ`),
     h(
       "div",
       { class: "mode-grid" },
+      subject.lesson?.length
+        ? h(
+            "button",
+            { class: "mode-tile", type: "button", onclick: () => lessonScreen(subject) },
+            h("div", { class: "icon" }, "📚"),
+            h("strong", {}, "อ่านบทเรียน"),
+            h("span", {}, `สรุปเนื้อหา ${subject.lesson.length} เรื่อง กดฟังได้`),
+          )
+        : null,
       h(
         "button",
         { class: "mode-tile", type: "button", onclick: () => flashcardScreen(subject, subject.ordered ? cards : shuffle(cards)) },
@@ -296,6 +347,29 @@ function subjectScreen(subject) {
         h("strong", {}, "ทดสอบ ถาม-ตอบ"),
         h("span", {}, subject.noAI ? "ฟังคำศัพท์ ตอบความหมายภาษาไทยด้วยการพิมพ์หรือพูด แล้วรับคะแนน" : "ฟังคำถาม ตอบด้วยการพิมพ์หรือพูด ครู AI ให้คะแนนและถามต่อ"),
       ),
+    ),
+  );
+}
+
+// ---------- อ่านบทเรียน ----------
+function lessonScreen(subject) {
+  const topicText = (t) => [t.title, ...t.points].join(" ");
+  render(
+    h("h1", {}, `📚 ${subject.name}`),
+    h("p", { class: "lead" }, "อ่านสรุปเนื้อหา แล้วไปทบทวนด้วยแฟลชการ์ดหรือแบบทดสอบ"),
+    ...subject.lesson.map((t, i) =>
+      h(
+        "div",
+        { class: "panel lesson" },
+        h("div", { class: "row" }, h("h2", {}, `${i + 1}. ${t.title}`), speakButton(() => topicText(t))),
+        h("ul", {}, t.points.map((pt) => h("li", {}, pt))),
+      ),
+    ),
+    h(
+      "div",
+      { class: "row center" },
+      h("button", { class: "btn good", type: "button", onclick: () => flashcardScreen(subject, shuffle(subject.cards)) }, "🃏 ไปทำแฟลชการ์ด"),
+      h("button", { class: "btn secondary", type: "button", onclick: () => subjectScreen(subject) }, "กลับ"),
     ),
   );
 }
@@ -558,7 +632,7 @@ function quizScreen(subject, cards) {
       h(
         "div",
         { class: "row center" },
-        h("button", { class: "btn", type: "button", onclick: () => quizScreen(subject, shuffle(subject.cards ?? CARDS[state.grade][subject.id]).slice(0, QUIZ_LENGTH)) }, "🔁 ทดสอบอีกครั้ง"),
+        h("button", { class: "btn", type: "button", onclick: () => quizScreen(subject, shuffle(subject.cards).slice(0, QUIZ_LENGTH)) }, "🔁 ทดสอบอีกครั้ง"),
         h("button", { class: "btn secondary", type: "button", onclick: () => subjectScreen(subject) }, "กลับ"),
       ),
     );

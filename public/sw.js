@@ -1,6 +1,6 @@
 // Service worker: เก็บไฟล์ของแอปไว้ในเครื่อง ให้เปิดได้แม้ไม่มีอินเทอร์เน็ต
 // เปิดแอปจะได้ไฟล์จากเครื่องทันที แล้วโหลดเวอร์ชันใหม่มาเก็บไว้เบื้องหลัง (เห็นเวอร์ชันใหม่ในการเปิดครั้งถัดไป)
-const CACHE = "kla-v2";
+const CACHE = "kla-v3";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -14,6 +14,10 @@ const APP_FILES = [
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
 ];
+// เนื้อหาทุกชั้นทุกวิชา (data/<ชั้น>/<วิชา>.js) เก็บไว้ทั้งหมดเพื่อให้เปิดได้ตอนออฟไลน์
+const GRADE_IDS = ["p2", "p3", "p4", "p5", "p6", "m1", "m2", "m3"];
+const SUBJECT_IDS = ["thai", "math", "science", "social", "health", "art", "work", "english"];
+for (const g of GRADE_IDS) for (const s of SUBJECT_IDS) APP_FILES.push(`./data/${g}/${s}.js`);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(APP_FILES)));
