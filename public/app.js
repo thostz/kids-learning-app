@@ -1,5 +1,5 @@
 import { SUBJECTS, GRADES } from "./data/cards.js";
-import { LEVELS, LANGUAGES, LANG_CARDS } from "./data/languages.js";
+import { CATEGORIES, LANGUAGES, LANG_CARDS } from "./data/languages.js";
 import { AI_URL } from "./config.js";
 
 const QUIZ_LENGTH = 5;
@@ -240,15 +240,15 @@ function homeScreen() {
   );
 }
 
-// ---------- ภาษาต่างประเทศ: เลือกระดับ (ง่ายไปยาก) ----------
+// ---------- ภาษาต่างประเทศ: เลือกหมวด (เรียงจากง่ายไปยาก) ----------
 function languageScreen(language) {
   render(
     h("h1", {}, `${language.icon} ${language.name}`),
-    h("p", { class: "lead" }, "เริ่มจากระดับ 1 แล้วค่อยขยับไปทีละระดับนะ"),
+    h("p", { class: "lead" }, "เลือกหมวดที่อยากฝึก หมวดเรียงจากง่ายไปยาก"),
     h(
       "div",
       { class: "mode-grid" },
-      LEVELS.map((level, i) =>
+      CATEGORIES.map((cat, i) =>
         h(
           "button",
           {
@@ -257,15 +257,15 @@ function languageScreen(language) {
             onclick: () =>
               subjectScreen({
                 ...language,
-                name: `${language.name} ${level.name}`,
+                name: `${language.name}: ${cat.name}`,
                 cards: LANG_CARDS[language.id][i],
                 ordered: true,
                 noAI: true,
               }),
           },
-          h("div", { class: "icon" }, "⭐".repeat(i + 1)),
-          h("strong", {}, level.name),
-          h("span", {}, level.desc),
+          h("div", { class: "icon" }, cat.icon),
+          h("strong", {}, cat.name),
+          h("span", {}, `${LANG_CARDS[language.id][i].length} คำ`),
         ),
       ),
     ),
