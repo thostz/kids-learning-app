@@ -333,7 +333,7 @@ function lessonScreen(subject) {
   render(
     h("h1", {}, `📚 ${subject.name}`),
     h("p", { class: "lead" }, "อ่านสรุปเนื้อหา แล้วไปทบทวนด้วยแฟลชการ์ดหรือแบบทดสอบ"),
-    subject.lesson.map((t, i) =>
+    ...subject.lesson.map((t, i) =>
       h(
         "div",
         { class: "panel lesson" },
