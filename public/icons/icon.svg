@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#ff7043"/>
+  <!-- หนังสือเปิด -->
+  <path d="M256 170 C215 140 160 132 108 140 V368 C160 360 215 368 256 398 Z" fill="#ffffff"/>
+  <path d="M256 170 C297 140 352 132 404 140 V368 C352 360 297 368 256 398 Z" fill="#fff3e0"/>
+  <path d="M256 170 V398" stroke="#ff7043" stroke-width="8"/>
+  <!-- ดาว -->
+  <path d="M256 70 L271 106 L310 109 L280 134 L290 172 L256 151 L222 172 L232 134 L202 109 L241 106 Z" fill="#ffd54f"/>
+</svg>
