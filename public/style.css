@@ -172,6 +172,8 @@ button {
 }
 .face .hint { font-size: 0.95rem; font-weight: 400; color: var(--muted); margin-top: 14px; }
 .face.front { background: #fff; }
+.reading { font-size: 1.1rem; font-weight: 600; color: var(--muted); margin: 0 0 12px; }
+.face .reading { margin: 10px 0 0; }
 .face.back { background: #e8f5e9; transform: rotateY(180deg); }
 
 .progress { color: var(--muted); font-weight: 600; }

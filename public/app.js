@@ -1,4 +1,5 @@
 import { SUBJECTS, GRADES, CARDS } from "./data/cards.js";
+import { LEVELS, LANGUAGES, LANG_CARDS } from "./data/languages.js";
 import { AI_URL } from "./config.js";
 
 const QUIZ_LENGTH = 5;
@@ -19,6 +20,10 @@ const store = {
     localStorage.setItem("kla." + key, JSON.stringify(value));
   },
 };
+
+// ปุ่ม "ภาษาต่างประเทศ" อยู่แถวเดียวกับปุ่มเลือกชั้น
+const FOREIGN = { id: "lang", name: "ภาษาต่างประเทศ" };
+const currentGrade = () => (state.grade === FOREIGN.id ? FOREIGN : GRADES.find((g) => g.id === state.grade));
 
 const state = {
   name: store.get("name", ""),
@@ -45,7 +50,7 @@ function render(...nodes) {
   stopSpeaking();
   app.replaceChildren(...nodes);
   window.scrollTo(0, 0);
-  const grade = GRADES.find((g) => g.id === state.grade);
+  const grade = currentGrade();
   whoEl.textContent = state.name || grade ? `👦 ${state.name || "นักเรียน"} ${grade ? "· " + grade.name : ""}` : "";
 }
 
@@ -82,9 +87,9 @@ function stopSpeaking() {
   if (canSpeak) speechSynthesis.cancel();
 }
 
-function speakButton(getText, label = "🔊 ฟัง") {
+function speakButton(getText, label = "🔊 ฟัง", getLang = () => "th-TH") {
   if (!canSpeak) return null;
-  return h("button", { class: "speak-btn", type: "button", onclick: (e) => { e.stopPropagation(); speak(getText()); } }, label);
+  return h("button", { class: "speak-btn", type: "button", onclick: (e) => { e.stopPropagation(); speak(getText(), getLang()); } }, label);
 }
 
 // ---------- ฟังเสียง (ตอบด้วยการพูด) ----------
@@ -191,16 +196,31 @@ function homeScreen() {
         g.name,
       ),
     ),
+    h(
+      "button",
+      {
+        class: "grade-btn" + (state.grade === FOREIGN.id ? " active" : ""),
+        type: "button",
+        onclick: () => {
+          state.grade = FOREIGN.id;
+          store.set("grade", FOREIGN.id);
+          homeScreen();
+        },
+      },
+      "🌏 " + FOREIGN.name,
+    ),
   );
 
+  const tiles = state.grade === FOREIGN.id ? LANGUAGES : SUBJECTS;
+  const open = state.grade === FOREIGN.id ? languageScreen : subjectScreen;
   const subjects = state.grade
     ? h(
         "div",
         { class: "subject-grid" },
-        SUBJECTS.map((s) =>
+        tiles.map((s) =>
           h(
             "button",
-            { class: "subject-tile", type: "button", style: `background:${s.color}`, onclick: () => subjectScreen(s) },
+            { class: "subject-tile", type: "button", style: `background:${s.color}`, onclick: () => open(s) },
             h("span", { class: "icon" }, s.icon),
             s.name,
           ),
@@ -213,16 +233,49 @@ function homeScreen() {
     h("p", { class: "lead" }, "ทบทวนบทเรียนด้วยแฟลชการ์ด ถาม-ตอบ ฟังเสียง และให้ครู AI ช่วยตรวจ"),
     h("div", { class: "panel" }, h("h2", {}, "หนูชื่ออะไร?"), h("div", { class: "row" }, nameInput)),
     h("div", { class: "panel" }, h("h2", {}, "เรียนชั้นไหน?"), gradeRow),
-    state.grade ? h("h2", {}, "เลือกวิชา") : null,
+    state.grade ? h("h2", {}, state.grade === FOREIGN.id ? "เลือกภาษา" : "เลือกวิชา") : null,
     subjects,
     h("div", { class: "spacer" }),
     h("div", { class: "row center" }, h("button", { class: "btn secondary", type: "button", onclick: historyScreen }, "🏆 ดูคะแนนที่ผ่านมา")),
   );
 }
 
+// ---------- ภาษาต่างประเทศ: เลือกระดับ (ง่ายไปยาก) ----------
+function languageScreen(language) {
+  render(
+    h("h1", {}, `${language.icon} ${language.name}`),
+    h("p", { class: "lead" }, "เริ่มจากระดับ 1 แล้วค่อยขยับไปทีละระดับนะ"),
+    h(
+      "div",
+      { class: "mode-grid" },
+      LEVELS.map((level, i) =>
+        h(
+          "button",
+          {
+            class: "mode-tile",
+            type: "button",
+            onclick: () =>
+              subjectScreen({
+                ...language,
+                name: `${language.name} ${level.name}`,
+                cards: LANG_CARDS[language.id][i],
+                ordered: true,
+                noAI: true,
+              }),
+          },
+          h("div", { class: "icon" }, "⭐".repeat(i + 1)),
+          h("strong", {}, level.name),
+          h("span", {}, level.desc),
+        ),
+      ),
+    ),
+  );
+}
+
 // ---------- เลือกโหมด ----------
+// วิชาภาษาต่างประเทศมี cards ในตัว เรียงจากง่ายไปยาก (ordered) และตรวจแบบเทียบเฉลย (noAI)
 function subjectScreen(subject) {
-  const cards = CARDS[state.grade]?.[subject.id] ?? [];
+  const cards = subject.cards ?? CARDS[state.grade]?.[subject.id] ?? [];
   render(
     h("h1", {}, `${subject.icon} ${subject.name}`),
     h("p", { class: "lead" }, `มีการ์ด ${cards.length} ใบ`),
@@ -231,7 +284,7 @@ function subjectScreen(subject) {
       { class: "mode-grid" },
       h(
         "button",
-        { class: "mode-tile", type: "button", onclick: () => flashcardScreen(subject, shuffle(cards)) },
+        { class: "mode-tile", type: "button", onclick: () => flashcardScreen(subject, subject.ordered ? cards : shuffle(cards)) },
         h("div", { class: "icon" }, "🃏"),
         h("strong", {}, "แฟลชการ์ด"),
         h("span", {}, "ดูคำถาม แตะเพื่อพลิกดูคำตอบ ฟังเสียงได้"),
@@ -241,7 +294,7 @@ function subjectScreen(subject) {
         { class: "mode-tile", type: "button", onclick: () => quizScreen(subject, shuffle(cards).slice(0, QUIZ_LENGTH)) },
         h("div", { class: "icon" }, "🎤"),
         h("strong", {}, "ทดสอบ ถาม-ตอบ"),
-        h("span", {}, "ฟังคำถาม ตอบด้วยการพิมพ์หรือพูด ครู AI ให้คะแนนและถามต่อ"),
+        h("span", {}, subject.noAI ? "ฟังคำศัพท์ ตอบความหมายภาษาไทยด้วยการพิมพ์หรือพูด แล้วรับคะแนน" : "ฟังคำถาม ตอบด้วยการพิมพ์หรือพูด ครู AI ให้คะแนนและถามต่อ"),
       ),
     ),
   );
@@ -256,7 +309,7 @@ function flashcardScreen(subject, cards, index = 0, known = 0) {
       h(
         "div",
         { class: "row center" },
-        h("button", { class: "btn", type: "button", onclick: () => flashcardScreen(subject, shuffle(cards)) }, "🔁 เล่นอีกรอบ"),
+        h("button", { class: "btn", type: "button", onclick: () => flashcardScreen(subject, subject.ordered ? cards : shuffle(cards)) }, "🔁 เล่นอีกรอบ"),
         h("button", { class: "btn good", type: "button", onclick: () => quizScreen(subject, shuffle(cards).slice(0, QUIZ_LENGTH)) }, "🎤 ไปทดสอบ"),
         h("button", { class: "btn secondary", type: "button", onclick: () => subjectScreen(subject) }, "กลับ"),
       ),
@@ -265,19 +318,21 @@ function flashcardScreen(subject, cards, index = 0, known = 0) {
   }
 
   const card = cards[index];
+  const qLang = subject.lang || "th-TH";
   const box = h(
     "div",
     { class: "flashcard", role: "button", tabindex: 0, "aria-label": "แตะเพื่อพลิกการ์ด" },
     h(
       "div",
       { class: "flashcard-inner" },
-      h("div", { class: "face front" }, card.q, h("div", { class: "hint" }, "แตะเพื่อดูคำตอบ")),
+      h("div", { class: "face front" }, card.q, card.read ? h("div", { class: "reading" }, `อ่านว่า ${card.read}`) : null, h("div", { class: "hint" }, "แตะเพื่อดูคำตอบ")),
       h("div", { class: "face back" }, card.a, h("div", { class: "hint" }, "แตะเพื่อดูคำถาม")),
     ),
   );
   const flip = () => {
     box.classList.toggle("flipped");
-    speak(box.classList.contains("flipped") ? card.a : card.q);
+    if (box.classList.contains("flipped")) speak(card.a);
+    else speak(card.q, qLang);
   };
   box.addEventListener("click", flip);
   box.addEventListener("keydown", (e) => {
@@ -293,17 +348,22 @@ function flashcardScreen(subject, cards, index = 0, known = 0) {
     h(
       "div",
       { class: "row center" },
-      speakButton(() => (box.classList.contains("flipped") ? card.a : card.q)),
+      speakButton(
+        () => (box.classList.contains("flipped") ? card.a : card.q),
+        undefined,
+        () => (box.classList.contains("flipped") ? "th-TH" : qLang),
+      ),
       h("button", { class: "btn secondary", type: "button", onclick: () => flashcardScreen(subject, cards, index + 1, known) }, "↺ ยังไม่แน่ใจ"),
       h("button", { class: "btn good", type: "button", onclick: () => flashcardScreen(subject, cards, index + 1, known + 1) }, "✓ จำได้แล้ว"),
     ),
   );
-  speak(card.q);
+  speak(card.q, qLang);
 }
 
 // ---------- ทดสอบ ถาม-ตอบ ----------
 function quizScreen(subject, cards) {
-  const grade = GRADES.find((g) => g.id === state.grade);
+  const grade = currentGrade();
+  const qLang = subject.lang || "th-TH";
   const results = [];
   let index = 0;
 
@@ -325,7 +385,7 @@ function quizScreen(subject, cards) {
       submit.disabled = true;
       area.replaceChildren(h("p", { class: "thinking" }, "🤔 ครูกำลังตรวจคำตอบ..."));
 
-      const ai = await askAI({
+      const ai = subject.noAI ? { ai: false } : await askAI({
         kind: "main",
         grade: grade?.name,
         subject: subject.name,
@@ -342,7 +402,7 @@ function quizScreen(subject, cards) {
         score = correct ? 10 : 0;
         feedback = correct ? `ถูกต้อง! คำตอบคือ ${card.a}` : `ยังไม่ถูกนะ คำตอบที่ถูกคือ ${card.a}`;
         followUp = "";
-        note = `ตรวจแบบธรรมดา (${ai.reason || "ไม่ได้ใช้ AI"})`;
+        note = subject.noAI ? null : `ตรวจแบบธรรมดา (${ai.reason || "ไม่ได้ใช้ AI"})`;
       }
       const result = { q: card.q, answer, correct, score, bonus: 0 };
       results.push(result);
@@ -364,9 +424,17 @@ function quizScreen(subject, cards) {
 
     render(
       h("div", { class: "row" }, h("h2", {}, `${subject.icon} ทดสอบ`), h("span", { class: "progress" }, `ข้อ ${index + 1} / ${cards.length}`)),
-      h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "question" }, card.q), speakButton(() => card.q)), form, area),
+      h(
+        "div",
+        { class: "panel" },
+        subject.noAI ? h("p", { class: "note" }, "คำนี้แปลว่าอะไร?") : null,
+        h("div", { class: "row" }, h("div", { class: "question" }, card.q), speakButton(() => card.q, undefined, () => qLang)),
+        card.read ? h("p", { class: "reading" }, `อ่านว่า ${card.read}`) : null,
+        form,
+        area,
+      ),
     );
-    speak(card.q);
+    speak(card.q, qLang);
     input.focus();
   }
 
@@ -490,7 +558,7 @@ function quizScreen(subject, cards) {
       h(
         "div",
         { class: "row center" },
-        h("button", { class: "btn", type: "button", onclick: () => quizScreen(subject, shuffle(CARDS[state.grade][subject.id]).slice(0, QUIZ_LENGTH)) }, "🔁 ทดสอบอีกครั้ง"),
+        h("button", { class: "btn", type: "button", onclick: () => quizScreen(subject, shuffle(subject.cards ?? CARDS[state.grade][subject.id]).slice(0, QUIZ_LENGTH)) }, "🔁 ทดสอบอีกครั้ง"),
         h("button", { class: "btn secondary", type: "button", onclick: () => subjectScreen(subject) }, "กลับ"),
       ),
     );
