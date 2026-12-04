@@ -7,4 +7,4 @@
 - ตรวจ: node tools/check-cards.mjs [ชั้น]
 - ป.2/ป.4: แทน `// TODO_LESSON` และ `// TODO_MORE` (การ์ดเดิมห้ามแก้)
 - ลำดับทำ: p2 p4 p3 p5 p6 m1 m2 m3
-- เสร็จแล้ว: p2
+- เสร็จแล้ว: p2 p4
