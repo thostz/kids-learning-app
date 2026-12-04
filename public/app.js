@@ -537,3 +537,8 @@ function historyScreen() {
 document.getElementById("homeBtn").addEventListener("click", homeScreen);
 if (canSpeak) speechSynthesis.getVoices(); // ให้เบราว์เซอร์โหลดรายชื่อเสียงไว้ก่อน
 homeScreen();
+
+// ติดตั้งเป็นแอปและใช้ออฟไลน์ได้ (PWA)
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((err) => console.warn("service worker:", err));
+}
